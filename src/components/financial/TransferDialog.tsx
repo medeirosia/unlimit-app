@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import type { BankAccount } from '@/types/financial';
+import { useGlobalPermissions } from '@/contexts/PermissionsContext';
 
 interface TransferDialogProps {
   bankAccounts: BankAccount[];
@@ -22,6 +23,10 @@ interface TransferDialogProps {
 
 export const TransferDialog = ({ bankAccounts, onTransferComplete, open: openProp, onOpenChange, hideTrigger }: TransferDialogProps) => {
   const { user } = useAuth();
+  const { can } = useGlobalPermissions();
+  const canSeeBalances = can('financeiro.contas.ver_saldos');
+  const accountLabel = (account: BankAccount) =>
+    canSeeBalances ? `${account.name} (R$ ${account.balance.toFixed(2)})` : account.name;
   const [openInternal, setOpenInternal] = useState(false);
   const open = openProp ?? openInternal;
   const setOpen = (v: boolean) => { onOpenChange ? onOpenChange(v) : setOpenInternal(v); };
@@ -149,7 +154,7 @@ export const TransferDialog = ({ bankAccounts, onTransferComplete, open: openPro
               <SelectContent>
                 {bankAccounts.map((account) => (
                   <SelectItem key={account.id} value={account.id}>
-                    {account.name} (R$ {account.balance.toFixed(2)})
+                    {accountLabel(account)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -171,7 +176,7 @@ export const TransferDialog = ({ bankAccounts, onTransferComplete, open: openPro
                   .filter(account => account.id !== formData.fromAccountId)
                   .map((account) => (
                     <SelectItem key={account.id} value={account.id}>
-                      {account.name} (R$ {account.balance.toFixed(2)})
+                      {accountLabel(account)}
                     </SelectItem>
                   ))}
               </SelectContent>

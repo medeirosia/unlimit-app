@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import type { BankAccount } from '@/types/financial';
+import { useGlobalPermissions } from '@/contexts/PermissionsContext';
 
 interface EditAccountDialogProps {
   open: boolean;
@@ -43,6 +44,8 @@ export const EditAccountDialog = ({
     category: 'geral'
   });
   const [loading, setLoading] = useState(false);
+  const { can } = useGlobalPermissions();
+  const canSeeBalances = can('financeiro.contas.ver_saldos');
 
   useEffect(() => {
     if (open && account) {
@@ -136,12 +139,14 @@ export const EditAccountDialog = ({
               </Select>
             </div>
 
+            {canSeeBalances && (
             <div className="bg-slate-50 p-3 rounded-lg">
               <div className="text-sm text-slate-600 mb-1">Saldo Atual</div>
               <div className="text-lg font-semibold text-slate-800">
                 R$ {account.balance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               </div>
             </div>
+            )}
           </div>
 
           <DialogFooter>

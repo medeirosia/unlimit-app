@@ -25,6 +25,7 @@ import { UpdateRealBalanceDialog } from '../UpdateRealBalanceDialog';
 import { PayPalSyncButton } from './PayPalSyncButton';
 import { PAYPAL_ACCOUNT_ID } from '@/lib/paypalSync';
 import type { BankAccount } from '@/types/financial';
+import { useGlobalPermissions } from '@/contexts/PermissionsContext';
 
 interface BankAccountTableRowProps {
   account: BankAccount;
@@ -45,6 +46,10 @@ export const BankAccountTableRow = ({ account, onUpdate, onDelete, onArchive, on
   const [realBalanceDialogOpen, setRealBalanceDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
+  const { can } = useGlobalPermissions();
+  const canSeeBalances = can('financeiro.contas.ver_saldos');
+  const canEditAccounts = can('financeiro.contas.editar');
+  const hasMenu = canSeeBalances || canEditAccounts;
 
   const handleEdit = async (updates: { name?: string; category?: string }) => {
     const success = await onUpdate(account.id, updates);
@@ -109,6 +114,11 @@ export const BankAccountTableRow = ({ account, onUpdate, onDelete, onArchive, on
           <div className="font-semibold text-gray-900 text-sm">
             {account.name}
           </div>
+          {!canSeeBalances && account.id === PAYPAL_ACCOUNT_ID && (
+            <div className="mt-2">
+              <PayPalSyncButton accountId={account.id} onSynced={onPayPalSynced} />
+            </div>
+          )}
         </TableCell>
         
         <TableCell className="py-4 px-6">
@@ -117,6 +127,8 @@ export const BankAccountTableRow = ({ account, onUpdate, onDelete, onArchive, on
           </Badge>
         </TableCell>
         
+        {canSeeBalances && (
+        <>
         <TableCell className="py-4 px-6 text-right">
           <div className="flex flex-wrap items-start justify-end gap-3">
           <div className={`text-base font-medium ${account.balance >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
@@ -142,8 +154,11 @@ export const BankAccountTableRow = ({ account, onUpdate, onDelete, onArchive, on
             </div>
           )}
         </TableCell>
+        </>
+        )}
         
         <TableCell className="py-4 px-6 text-center">
+          {hasMenu && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
@@ -151,14 +166,19 @@ export const BankAccountTableRow = ({ account, onUpdate, onDelete, onArchive, on
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
+              {canEditAccounts && (
               <DropdownMenuItem onClick={() => setEditDialogOpen(true)}>
                 <Edit className="h-4 w-4 mr-2" />
                 Editar Conta
               </DropdownMenuItem>
+              )}
+              {canSeeBalances && (
               <DropdownMenuItem onClick={() => setRealBalanceDialogOpen(true)}>
                 <ClipboardCheck className="h-4 w-4 mr-2" />
                 Atualizar Saldo Real
               </DropdownMenuItem>
+              )}
+              {canEditAccounts && (
               <DropdownMenuItem 
                 onClick={() => setArchiveDialogOpen(true)}
                 className="text-yellow-600 focus:text-yellow-600"
@@ -166,6 +186,8 @@ export const BankAccountTableRow = ({ account, onUpdate, onDelete, onArchive, on
                 <Archive className="h-4 w-4 mr-2" />
                 Arquivar Conta
               </DropdownMenuItem>
+              )}
+              {canEditAccounts && (
               <DropdownMenuItem 
                 onClick={() => setDeleteDialogOpen(true)}
                 className="text-red-600 focus:text-red-600"
@@ -173,8 +195,10 @@ export const BankAccountTableRow = ({ account, onUpdate, onDelete, onArchive, on
                 <Trash2 className="h-4 w-4 mr-2" />
                 Excluir Conta
               </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
+          )}
         </TableCell>
       </TableRow>
 

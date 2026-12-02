@@ -27,6 +27,7 @@ import { PAYPAL_ACCOUNT_ID } from '@/lib/paypalSync';
 import { EditAccountDialog } from '../EditAccountDialog';
 import { UpdateRealBalanceDialog } from '../UpdateRealBalanceDialog';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useGlobalPermissions } from '@/contexts/PermissionsContext';
 import type { BankAccount } from '@/types/financial';
 
 interface BankAccountTableProps {
@@ -52,6 +53,10 @@ export const BankAccountTable = ({ accounts, onUpdate, onDelete, onArchive, onPa
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
   const [selectedAccount, setSelectedAccount] = useState<BankAccount | null>(null);
   const isMobile = useIsMobile();
+  const { can } = useGlobalPermissions();
+  const canSeeBalances = can('financeiro.contas.ver_saldos');
+  const canEditAccounts = can('financeiro.contas.editar');
+  const hasMenu = canSeeBalances || canEditAccounts;
 
   const sortedAccounts = [...accounts].sort((a, b) => {
     let valueA: string | number;
@@ -164,6 +169,7 @@ export const BankAccountTable = ({ accounts, onUpdate, onDelete, onArchive, onPa
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
                         <p className="font-semibold text-gray-900 text-sm leading-tight line-clamp-1">{account.name}</p>
+                        {hasMenu && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="sm" className="h-7 w-7 p-0 shrink-0">
@@ -171,6 +177,7 @@ export const BankAccountTable = ({ accounts, onUpdate, onDelete, onArchive, onPa
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-48 bg-white z-50">
+                            {canEditAccounts && (
                             <DropdownMenuItem onClick={() => {
                               setSelectedAccount(account);
                               setEditDialogOpen(true);
@@ -178,6 +185,8 @@ export const BankAccountTable = ({ accounts, onUpdate, onDelete, onArchive, onPa
                               <Edit className="h-4 w-4 mr-2" />
                               Editar Conta
                             </DropdownMenuItem>
+                            )}
+                            {canSeeBalances && (
                             <DropdownMenuItem onClick={() => {
                               setSelectedAccount(account);
                               setRealBalanceDialogOpen(true);
@@ -185,6 +194,8 @@ export const BankAccountTable = ({ accounts, onUpdate, onDelete, onArchive, onPa
                               <ClipboardCheck className="h-4 w-4 mr-2" />
                               Atualizar Saldo Real
                             </DropdownMenuItem>
+                            )}
+                            {canEditAccounts && (
                             <DropdownMenuItem 
                               onClick={() => {
                                 setSelectedAccount(account);
@@ -195,6 +206,8 @@ export const BankAccountTable = ({ accounts, onUpdate, onDelete, onArchive, onPa
                               <Archive className="h-4 w-4 mr-2" />
                               Arquivar Conta
                             </DropdownMenuItem>
+                            )}
+                            {canEditAccounts && (
                             <DropdownMenuItem 
                               onClick={() => {
                                 setSelectedAccount(account);
@@ -205,22 +218,27 @@ export const BankAccountTable = ({ accounts, onUpdate, onDelete, onArchive, onPa
                               <Trash2 className="h-4 w-4 mr-2" />
                               Excluir Conta
                             </DropdownMenuItem>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
+                        )}
                       </div>
                       <div className="flex items-center justify-between mt-1">
                         <Badge variant="outline" className={`${accountType.color} border-0 text-[10px] font-medium px-2 py-0`}>
                           {accountType.type}
                         </Badge>
+                        {canSeeBalances && (
                         <span className={`text-base font-bold ${account.balance >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
                           R$ {account.balance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                         </span>
+                        )}
                       </div>
                       {account.id === PAYPAL_ACCOUNT_ID && (
                         <div className="mt-2 flex justify-end">
                           <PayPalSyncButton accountId={account.id} onSynced={onPayPalSynced} />
                         </div>
                       )}
+                      {canSeeBalances && (
                       <div className="mt-2 rounded-lg bg-slate-50 px-2 py-1.5 text-xs">
                         <span className="text-slate-500">Saldo Real: </span>
                         <span className="font-semibold text-slate-800">
@@ -229,6 +247,7 @@ export const BankAccountTable = ({ accounts, onUpdate, onDelete, onArchive, onPa
                             : `R$ ${account.real_balance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
                         </span>
                       </div>
+                      )}
                     </div>
                   </div>
                 </CardContent>
@@ -330,6 +349,7 @@ export const BankAccountTable = ({ accounts, onUpdate, onDelete, onArchive, onPa
               <TableHead className="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Categoria
               </TableHead>
+              {canSeeBalances && (
               <TableHead 
                 className="py-3 px-6 text-right text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700"
                 onClick={() => handleSort('balance')}
@@ -343,9 +363,12 @@ export const BankAccountTable = ({ accounts, onUpdate, onDelete, onArchive, onPa
                   )}
                 </div>
               </TableHead>
+              )}
+              {canSeeBalances && (
               <TableHead className="py-3 px-6 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Saldo Real
               </TableHead>
+              )}
               <TableHead className="py-3 px-6 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
                 Ações
               </TableHead>
